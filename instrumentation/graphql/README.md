@@ -45,7 +45,13 @@ OpenTelemetry::SDK.configure do |c|
     # Controls if platform tracing (field/authorized/resolve_type)
     # should use the legacy span names (e.g. "MyType.myField") or the
     # new normalized span names (e.g. "graphql.execute_field").
-    legacy_platform_span_names: false
+    legacy_platform_span_names: false,
+
+    # Controls which graphql-ruby tracing API the instrumentation uses. By
+    # default it uses the newer trace module API (graphql >= 2.0.19). Set
+    # this to true to use the legacy tracer API instead (any graphql version
+    # except 2.0.18).
+    legacy_tracing: false
   }
 end
 ```
