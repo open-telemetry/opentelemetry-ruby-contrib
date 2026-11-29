@@ -30,6 +30,29 @@ OpenTelemetry::SDK.configure do |c|
 end
 ```
 
+### Configuration options
+
+```ruby
+OpenTelemetry::SDK.configure do |c|
+  c.use 'OpenTelemetry::Instrumentation::Resque', {
+    # Job spans are named after the queue and operation by default (for example `default process`).
+    # Set :job_class to name them after the job class instead (for example `SimpleJob process`).
+    span_naming: :job_class,
+
+    # By default (:link), a job starts a new trace whose first span links to the span that
+    # enqueued it. Set :child to make the job a child of that span in the same trace, or :none
+    # to start a new trace with no relationship.
+    propagation_style: :child,
+
+    # By default (:ask_the_job), completed spans are flushed when a job finishes if Resque forks
+    # a worker process for each job, so they are exported before the process exits. Set :always
+    # to flush after every job, or :never to flush them yourself (spans are lost if the worker
+    # process ends before they are flushed).
+    force_flush: :always,
+  }
+end
+```
+
 ## Examples
 
 Example usage can be seen in the [`./example/trace_demonstration.rb` file](https://github.com/open-telemetry/opentelemetry-ruby-contrib/blob/main/instrumentation/resque/example/trace_demonstration.rb)
