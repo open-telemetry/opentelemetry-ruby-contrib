@@ -22,6 +22,15 @@ OpenTelemetry::SDK.configure do |c|
   c.add_span_processor span_processor
 end
 
+# global opentelemetry-metrics-sdk setup, only in the metrics Appraisal:
+if defined?(OpenTelemetry::SDK::Metrics)
+  # Delta temporality allows each test to see only the metrics it recorded
+  ENV['OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE'] ||= 'delta'
+
+  METRIC_EXPORTER = OpenTelemetry::SDK::Metrics::Export::InMemoryMetricPullExporter.new
+  OpenTelemetry.meter_provider.add_metric_reader(METRIC_EXPORTER)
+end
+
 def with_sampler(sampler)
   previous_sampler = OpenTelemetry.tracer_provider.sampler
   OpenTelemetry.tracer_provider.sampler = sampler
