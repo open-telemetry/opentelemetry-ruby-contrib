@@ -335,22 +335,22 @@ describe OpenTelemetry::Instrumentation::Excon::Instrumentation do
     end
 
     it 'captures errors' do
-      _(-> { Excon.get('http://invalid.com:99999/example') }).must_raise
+      _(-> { Excon.get('http://invalid.invalid:9999/example') }).must_raise
 
       _(exporter.finished_spans.size).must_equal(3)
       _(span.name).must_equal 'connect'
-      _(span.attributes['net.peer.name']).must_equal('invalid.com')
-      _(span.attributes['net.peer.port']).must_equal(99_999)
+      _(span.attributes['net.peer.name']).must_equal('invalid.invalid')
+      _(span.attributes['net.peer.port']).must_equal(9_999)
       # stable semconv
-      _(span.attributes['server.address']).must_equal('invalid.com')
-      _(span.attributes['server.port']).must_equal(99_999)
+      _(span.attributes['server.address']).must_equal('invalid.invalid')
+      _(span.attributes['server.port']).must_equal(9_999)
 
       span_event = span.events.first
       _(span_event.name).must_equal 'exception'
       # Depending on the Ruby and Excon Version this will be a SocketError, Socket::ResolutionError or Resolv::ResolvError
       _(span_event.attributes['exception.type']).must_match(/(Socket|Resolv)/)
 
-      assert_http_spans(host: 'invalid.com', port: 99_999, target: '/example')
+      assert_http_spans(host: 'invalid.invalid', port: 9_999, target: '/example')
     end
 
     it '[BUG] fails to emit an HTTP CONNECT span when connecting through an SSL proxy for an HTTP service' do
