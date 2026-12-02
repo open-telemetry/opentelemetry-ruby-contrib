@@ -276,12 +276,12 @@ describe OpenTelemetry::Instrumentation::HTTP::Patches::Stable::Client do
         data_point = metric.data_points.first
         _(data_point.count).must_equal 1
         _(data_point.attributes).must_equal({
-          'http.request.method' => 'GET',
-          'server.address' => 'example.com',
-          'server.port' => 80,
-          'http.response.status_code' => 200,
-          'network.protocol.version' => '1.1'
-        })
+                                              'http.request.method' => 'GET',
+                                              'server.address' => 'example.com',
+                                              'server.port' => 80,
+                                              'http.response.status_code' => 200,
+                                              'network.protocol.version' => '1.1'
+                                            })
       end
 
       it 'records a duration no longer than the span duration' do
@@ -308,11 +308,11 @@ describe OpenTelemetry::Instrumentation::HTTP::Patches::Stable::Client do
         end.must_raise HTTP::TimeoutError
 
         _(duration_data_points.first.attributes).must_equal({
-          'http.request.method' => 'GET',
-          'server.address' => 'example.com',
-          'server.port' => 443,
-          'error.type' => 'HTTP::TimeoutError'
-        })
+                                                              'http.request.method' => 'GET',
+                                                              'server.address' => 'example.com',
+                                                              'server.port' => 443,
+                                                              'error.type' => 'HTTP::TimeoutError'
+                                                            })
       end
 
       it 'records _OTHER for an unknown http method' do
