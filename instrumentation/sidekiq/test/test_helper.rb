@@ -7,6 +7,9 @@
 require 'dotenv'
 Dotenv.load('.env', '../.env')
 
+# Sidekiq warns when its testing API is enabled outside the Rails test environment.
+ENV['RAILS_ENV'] ||= 'test'
+
 require 'simplecov'
 require 'bundler/setup'
 Bundler.require(:default, :development, :test)
@@ -16,7 +19,13 @@ require 'rspec/mocks/minitest_integration'
 require 'rails'
 require 'active_job'
 require 'sidekiq/rails'
-require 'sidekiq/testing'
+
+# Sidekiq 8.1 deprecates `require 'sidekiq/testing'` in favour of Sidekiq.testing!.
+if Sidekiq.respond_to?(:testing!)
+  Sidekiq.testing!(:fake)
+else
+  require 'sidekiq/testing'
+end
 
 if Gem::Version.new(Sidekiq::VERSION) >= Gem::Version.new('7.0.0')
   require 'helpers/mock_loader_for_7.0'
