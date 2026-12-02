@@ -2,9 +2,6 @@
 
 %w[7.3.0 8.0.0 8.1.7].each do |version|
   appraise "sidekiq-#{version}" do
-    requirements = ["~> #{version}"]
-    # sidekiq 8.1.8 references Ractor unconditionally, which is undefined on JRuby
-    requirements << '!= 8.1.8' if version == '8.1.7' && RUBY_ENGINE == 'jruby'
-    gem 'sidekiq', *requirements
+    gem 'sidekiq', "~> #{version}"
   end
 end

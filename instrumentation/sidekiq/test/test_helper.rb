@@ -18,6 +18,21 @@ require 'active_job'
 require 'sidekiq/rails'
 require 'sidekiq/testing'
 
+# See: https://github.com/sidekiq/sidekiq/issues/7131
+if RUBY_ENGINE == 'jruby' && Gem::Version.new(Sidekiq::VERSION) >= Gem::Version.new('8.1.8')
+  class Ractor
+    HACK = Object.new
+
+    def self.current
+      HACK
+    end
+
+    def self.main
+      HACK
+    end
+  end
+end
+
 if Gem::Version.new(Sidekiq::VERSION) >= Gem::Version.new('7.0.0')
   require 'helpers/mock_loader_for_7.0'
 elsif Gem::Version.new(Sidekiq::VERSION) >= Gem::Version.new('6.5.0')
