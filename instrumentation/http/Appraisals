@@ -25,6 +25,6 @@ end
 %w[6.0.4].each do |version|
   appraise "http-stable-#{version}-metrics" do
     gem 'http', "~> #{version}"
-    gem 'opentelemetry-metrics-sdk', '= 0.20.0'
+    gem 'opentelemetry-metrics-sdk', '= 0.22.1'
   end
 end
