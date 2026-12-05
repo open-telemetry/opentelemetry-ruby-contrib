@@ -308,20 +308,20 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
     it 'captures errors' do
       WebMock.allow_net_connect!
 
-      uri  = URI.parse('http://invalid.com:99999/example')
+      uri  = URI.parse('http://invalid.invalid:9999/example')
       http = Net::HTTP.new(uri.host, uri.port)
       _(-> { http.request(Net::HTTP::Get.new(uri.request_uri)) }).must_raise
 
       _(exporter.finished_spans.size).must_equal(1)
       _(span.name).must_equal 'connect'
-      _(span.attributes['server.address']).must_equal('invalid.com')
-      _(span.attributes['server.port']).must_equal(99_999)
+      _(span.attributes['server.address']).must_equal('invalid.invalid')
+      _(span.attributes['server.port']).must_equal(9_999)
 
       span_event = span.events.first
 
       _(span_event.name).must_equal 'exception'
       _(span_event.attributes['exception.type']).wont_be_nil
-      _(span_event.attributes['exception.message']).must_match(/Failed to open TCP connection to invalid.com:99999/)
+      _(span_event.attributes['exception.message']).must_match(/Failed to open TCP connection to invalid.invalid:9999/)
     ensure
       WebMock.disable_net_connect!
     end
@@ -446,13 +446,14 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
 
         data_point = metric.data_points.first
         _(data_point.count).must_equal 1
-        _(data_point.attributes).must_equal(
-          'http.request.method' => 'GET',
-          'server.address' => 'example.com',
-          'server.port' => 80,
-          'http.response.status_code' => 200,
-          'network.protocol.version' => '1.0'
-        )
+        _(data_point.attributes)
+          .must_equal({
+                        'http.request.method' => 'GET',
+                        'server.address' => 'example.com',
+                        'server.port' => 80,
+                        'http.response.status_code' => 200,
+                        'network.protocol.version' => '1.0'
+                      })
       end
 
       it 'records a duration no longer than the span duration' do
@@ -478,12 +479,13 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
           Net::HTTP.get(URI('https://example.com/timeout'))
         end.must_raise Net::OpenTimeout
 
-        _(duration_data_points.first.attributes).must_equal(
-          'http.request.method' => 'GET',
-          'server.address' => 'example.com',
-          'server.port' => 443,
-          'error.type' => 'Net::OpenTimeout'
-        )
+        _(duration_data_points.first.attributes)
+          .must_equal({
+                        'http.request.method' => 'GET',
+                        'server.address' => 'example.com',
+                        'server.port' => 443,
+                        'error.type' => 'Net::OpenTimeout'
+                      })
       end
 
       it 'records _OTHER for an unknown http method' do
