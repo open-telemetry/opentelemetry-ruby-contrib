@@ -104,8 +104,6 @@ jobs:
 
       - name: Install Ruby
         uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
-        with:
-          ruby-version: "3.3.14"
 
       - name: Install Tools
         run: npm ci --ignore-scripts && bundle install
@@ -181,8 +179,6 @@ jobs:
 
       - name: Install Ruby
         uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
-        with:
-          ruby-version: "3.3.14"
 
       - name: Install Tools
         run: npm ci --ignore-scripts && bundle install
