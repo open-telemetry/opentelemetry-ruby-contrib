@@ -9,9 +9,12 @@ module OpenTelemetry
     module Excon
       # Utility module for HTTP-related helper methods
       # @api private
-      module HttpHelper
+      module HttpHelper # rubocop:disable Metrics/ModuleLength
         # Lightweight struct to hold span creation data
         SpanCreationAttributes = Struct.new(:span_name, :attributes)
+
+        # Constant for the HTTP status range
+        HTTP_STATUS_SUCCESS_RANGE = (100..399)
 
         # Pre-computed mapping to avoid string allocations during normalization
         METHOD_CACHE = {
@@ -99,6 +102,28 @@ module OpenTelemetry
           attributes['http.request.method_original'] ||= original if original
 
           SpanCreationAttributes.new(span_name: span_name, attributes: attributes)
+        end
+
+        # Prepares `http.client.request.duration` attributes using stable semantic conventions.
+        # @param method [String, Symbol] The HTTP method
+        # @param address [String, nil] The server address
+        # @param port [Integer, nil] The server port
+        # @param response [Hash, nil] The Excon response data, if received
+        # @param error_type [String, nil] The class name of a raised error, if any
+        # @return [Hash] the metric attributes
+        def self.metric_attrs(method, address, port, response, error_type)
+          attributes = { 'http.request.method' => METHOD_CACHE[method] || '_OTHER', 'server.address' => address, 'server.port' => port }
+
+          status_code = response[:status] if response
+          if status_code
+            attributes['http.response.status_code'] = status_code
+            # Excon only keeps the status line ("HTTP/1.1 200 OK") of responses it parsed itself
+            attributes['network.protocol.version'] = response[:status_line]&.slice(5, 3)
+            error_type ||= status_code.to_s unless HTTP_STATUS_SUCCESS_RANGE.cover?(status_code)
+          end
+          attributes['error.type'] = error_type if error_type
+
+          attributes.compact
         end
 
         # Prepares span data using both old and stable semantic conventions
