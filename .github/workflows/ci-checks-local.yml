@@ -10,6 +10,8 @@ on:
       - "package-lock.json"
       - "Gemfile"
       - "Gemfile.lock"
+      - "mise.lock"
+      - "mise.toml"
       - ".github/workflows/ci-checks-local.yml"
   merge_group:
 
@@ -40,8 +42,6 @@ jobs:
 
       - name: Install Ruby
         uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
-        with:
-          ruby-version: "3.3.14"
 
       - name: Install Chrome (Ubuntu only)
         if: startsWith(matrix.os, 'ubuntu')
