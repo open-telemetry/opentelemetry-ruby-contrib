@@ -1,5 +1,11 @@
 # Release History: opentelemetry-instrumentation-pg
 
+## v0.37.2 / 2026-12-08
+
+- FIXED: Preserve prepared statement text (#2651)
+- DOCS: Document the PostgreSQL propagator option (#2732)
+- DOCS: Document propagator
+
 ## v0.37.1 / 2026-10-13
 
 - FIXED: Encode SQL commenter propagation keys (#2634, #2638)
