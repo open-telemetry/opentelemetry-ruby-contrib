@@ -1,5 +1,10 @@
 # Release History: opentelemetry-instrumentation-net_ldap
 
+## v0.2.2 / 2026-12-08
+
+- FIXED: Record response status and mark failed operations as e… (#2709)
+- FIXED: Record response status and mark failed operations as errors
+
 ## v0.2.1 / 2026-07-14
 
 - FIXED: Ensure valid json message attribute value (#2428)

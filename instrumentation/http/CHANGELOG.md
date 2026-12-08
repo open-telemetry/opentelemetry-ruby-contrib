@@ -1,5 +1,9 @@
 # Release History: opentelemetry-instrumentation-http
 
+## v0.31.0 / 2026-12-08
+
+- ADDED: Add http.client.request.duration metric to http gem (#2700)
+
 ## v0.30.0 / 2026-04-14
 
 - BREAKING CHANGE: Min Ruby Version 3.3 (#2125)

@@ -1,5 +1,10 @@
 # Release History: opentelemetry-propagator-xray
 
+## v0.27.1 / 2026-12-08
+
+- FIXED: Add fields to XRay::TextMapPropagator (#2728)
+- FIXED: Add fields to TextMapPropagator
+
 ## v0.27.0 / 2026-04-14
 
 - BREAKING CHANGE: Min Ruby Version 3.3 (#2125)
