@@ -41,6 +41,14 @@ describe OpenTelemetry::Instrumentation::Redis::Patches::RedisV4Client do
     redis_version_major&.>=(5)
   end
 
+  def redis_gte_6?
+    redis_version_major&.>=(6)
+  end
+
+  def resp2_options
+    redis_gte_6? ? { protocol: 2 } : {}
+  end
+
   before do
     # ensure obfuscation is off if it was previously set in a different test
     config = { db_statement: :include }
@@ -59,7 +67,7 @@ describe OpenTelemetry::Instrumentation::Redis::Patches::RedisV4Client do
     it 'accepts peer service name from config' do
       instrumentation.instance_variable_set(:@installed, false)
       instrumentation.install(peer_service: 'readonly:redis')
-      Redis.new(host: redis_host, port: redis_port).auth(password)
+      Redis.new(host: redis_host, port: redis_port, **resp2_options).auth(password)
 
       _(last_span.attributes['peer.service']).must_equal 'readonly:redis'
     end
@@ -77,7 +85,7 @@ describe OpenTelemetry::Instrumentation::Redis::Patches::RedisV4Client do
     end
 
     it 'after authorization with Redis server' do
-      Redis.new(host: redis_host, port: redis_port).auth(password)
+      Redis.new(host: redis_host, port: redis_port, **resp2_options).auth(password)
 
       _(last_span.name).must_equal 'AUTH'
       _(last_span.attributes['db.system']).must_equal 'redis'
@@ -145,7 +153,11 @@ describe OpenTelemetry::Instrumentation::Redis::Patches::RedisV4Client do
       select_span = exporter.finished_spans.first
       get_span = exporter.finished_spans.last
       _(select_span.name).must_equal 'PIPELINED'
-      _(select_span.attributes['db.statement']).must_equal("AUTH ?\nSELECT 1")
+      if redis_gte_6?
+        _(select_span.attributes['db.statement']).must_match(/\AHELLO \? \? \? \?\nSELECT 1\n/)
+      else
+        _(select_span.attributes['db.statement']).must_equal("AUTH ?\nSELECT 1")
+      end
 
       _(select_span.attributes['db.system']).must_equal 'redis'
       _(select_span.attributes['net.peer.name']).must_equal redis_host
@@ -454,9 +466,11 @@ describe OpenTelemetry::Instrumentation::Redis::Patches::RedisV4Client do
         set_span = exporter.finished_spans[0]
         _(set_span.name).must_equal('AUTH')
         _(set_span.attributes['db.system']).must_equal 'redis'
-        _(set_span.attributes['db.statement']).must_equal(
-          'AUTH ?'
-        )
+        if redis_gte_6?
+          _(set_span.attributes['db.statement']).must_match(/\AHELLO \? \? \? \?\n/)
+        else
+          _(set_span.attributes['db.statement']).must_equal('AUTH ?')
+        end
 
         set_span = exporter.finished_spans[1]
         _(set_span.name).must_equal 'SET'
@@ -484,9 +498,11 @@ describe OpenTelemetry::Instrumentation::Redis::Patches::RedisV4Client do
         set_span = exporter.finished_spans[0]
         _(set_span.name).must_equal('PIPELINED')
         _(set_span.attributes['db.system']).must_equal 'redis'
-        _(set_span.attributes['db.statement']).must_equal(
-          'AUTH ?'
-        )
+        if redis_gte_6?
+          _(set_span.attributes['db.statement']).must_match(/\AHELLO \? \? \? \?\n/)
+        else
+          _(set_span.attributes['db.statement']).must_equal('AUTH ?')
+        end
 
         set_span = exporter.finished_spans[1]
         _(set_span.name).must_equal 'SET'
