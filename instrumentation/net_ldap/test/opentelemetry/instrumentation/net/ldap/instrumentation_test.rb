@@ -27,8 +27,16 @@ describe OpenTelemetry::Instrumentation::Net::LDAP::Instrumentation do
   class FakeConnection
     Result = Struct.new(:success?, :result_code)
 
-    def initialize(bind_result: nil)
+    # Builds the PDU a real connection returns for a failed operation.
+    def self.failure(code, error_message = '')
+      sequence = Net::BER::BerIdentifiedArray.new([code, '', error_message])
+      sequence.ber_identifier = Net::LDAP::PDU::ModifyResponse
+      Net::LDAP::PDU.new([1, sequence])
+    end
+
+    def initialize(bind_result: nil, modify_result: nil)
       @bind_result = bind_result
+      @modify_result = modify_result
       @bind_success = Result.new(true, Net::LDAP::ResultCodeSuccess)
       @modify_success = Result.new(true, Net::LDAP::ResultCodeSuccess)
       @search_success = Result.new(true, Net::LDAP::ResultCodeSizeLimitExceeded)
@@ -50,7 +58,7 @@ describe OpenTelemetry::Instrumentation::Net::LDAP::Instrumentation do
 
     # for testing redaction
     def modify(args)
-      @modify_success
+      @modify_result || @modify_success
     end
   end
 
@@ -143,7 +151,7 @@ describe OpenTelemetry::Instrumentation::Net::LDAP::Instrumentation do
 
     describe 'when the operation fails' do
       it 'sets the response status code and error status on a failed bind' do
-        failure = FakeConnection::Result.new(false, Net::LDAP::ResultCodeInvalidCredentials)
+        failure = FakeConnection.failure(Net::LDAP::ResultCodeInvalidCredentials)
         ldap.connection = FakeConnection.new(bind_result: failure)
         refute ldap.bind
 
@@ -152,14 +160,38 @@ describe OpenTelemetry::Instrumentation::Net::LDAP::Instrumentation do
         _(span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
       end
 
+      it 'records the response attributes on a failed modify' do
+        failure = FakeConnection.failure(Net::LDAP::ResultCodeInsufficientAccessRights, 'not allowed')
+        ldap.connection = FakeConnection.new(modify_result: failure)
+        refute ldap.modify(dn: 'CN=test,OU=test,DC=com', operations: [[:replace, :mail, 'a@example.com']])
+
+        _(span.name).must_equal 'LDAP modify'
+        _(span.attributes['ldap.response.status_code']).must_equal Net::LDAP::ResultCodeInsufficientAccessRights
+        _(span.attributes['ldap.response.message']).must_equal Net::LDAP.result2string(Net::LDAP::ResultCodeInsufficientAccessRights)
+        _(span.attributes['ldap.error.message']).must_equal 'not allowed'
+        _(span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
+      end
+
       it 'sets the error status when the search returns nil' do
-        failure = FakeConnection::Result.new(false, Net::LDAP::ResultCodeOperationsError)
+        failure = FakeConnection.failure(Net::LDAP::ResultCodeOperationsError)
         connection = FakeConnection.new
         connection.define_singleton_method(:search) { |*_args| failure }
         ldap.connection = connection
         _(ldap.search(filter: '(uid=user1)')).must_be_nil
 
         _(span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
+      end
+
+      it 'records the response but leaves the status unset when a search ends in a referral' do
+        # Net::LDAP#search returns nil for a referral, which is nevertheless a non-error result code.
+        referral = FakeConnection.failure(Net::LDAP::ResultCodeReferral)
+        connection = FakeConnection.new
+        connection.define_singleton_method(:search) { |*_args| referral }
+        ldap.connection = connection
+        _(ldap.search(filter: '(uid=user1)')).must_be_nil
+
+        _(span.attributes['ldap.response.status_code']).must_equal Net::LDAP::ResultCodeReferral
+        _(span.status.code).must_equal OpenTelemetry::Trace::Status::UNSET
       end
 
       it 'leaves the status unset on success' do
