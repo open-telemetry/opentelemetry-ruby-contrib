@@ -22,6 +22,7 @@ module OpenTelemetry
             @auth = args[:auth]
             @base = args[:base]
             @encryption = args[:encryption]
+            @ldap = args[:ldap]
           end
 
           # Wraps a Net::LDAP operation in a span and annotates it with the response.
@@ -81,7 +82,7 @@ module OpenTelemetry
 
           private
 
-          attr_reader :host, :port, :hosts, :auth, :base, :encryption
+          attr_reader :host, :port, :hosts, :auth, :base, :encryption, :ldap
 
           def tracer
             LDAP::Instrumentation.instance.tracer
@@ -100,10 +101,18 @@ module OpenTelemetry
               message = ::Net::LDAP.result2string(status_code).to_s
               error_message = response.respond_to?(:error_message) ? response.error_message.to_s : ''
             elsif operation
-              # A falsy return means the operation failed, but the result code is not available here.
-              return span.status = OpenTelemetry::Trace::Status.error unless response
+              # Top-level operations return only a boolean/nil, so the details of a failure are read
+              # from the result Net::LDAP stored for the operation.
+              if response
+                status_code = ::Net::LDAP::ResultCodeSuccess
+              else
+                result = ldap&.get_operation_result
+                return span.status = OpenTelemetry::Trace::Status.error unless result
 
-              status_code = ::Net::LDAP::ResultCodeSuccess
+                status_code = result.code
+                message = result.message.to_s
+                error_message = result.error_message.to_s
+              end
             else
               return
             end
