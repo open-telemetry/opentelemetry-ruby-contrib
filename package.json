@@ -32,7 +32,7 @@
     "cspell": "10.7.0",
     "@prantlf/jsonlint": "17.0.1",
     "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "renovate": "45.15.3"
   }
 }
