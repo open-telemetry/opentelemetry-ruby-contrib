@@ -1,6 +1,6 @@
 services:
   rabbitmq:
-    image: rabbitmq:4.4.1-alpine@sha256:c71e1fed771e837b535e8dc6f54f09b6048190b71e85003d02afc07e6542f0df
+    image: rabbitmq:4.4.1-alpine@sha256:c92b338bd0ca80a8a8af2544fbeeeea09cf250bfc7c572b1d4e50b71c5b2c285
     ports:
       - "5672:5672"
     healthcheck:
