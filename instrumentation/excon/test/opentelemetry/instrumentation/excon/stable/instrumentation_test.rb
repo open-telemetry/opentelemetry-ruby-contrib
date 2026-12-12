@@ -384,6 +384,205 @@ describe OpenTelemetry::Instrumentation::Excon::Instrumentation do
     end
   end
 
+  describe 'http.client.request.duration' do
+    before do
+      instrumentation.install
+    end
+
+    describe 'without metrics SDK installed' do
+      before { skip if defined?(OpenTelemetry::SDK::Metrics) }
+
+      it 'completes the request and records the span without recording metrics' do
+        Excon.get('http://example.com/success')
+
+        _(instrumentation.client_request_duration_histogram.enabled?).must_equal false
+        _(exporter.finished_spans.size).must_equal 1
+        _(span.attributes['http.response.status_code']).must_equal 200
+      end
+    end
+
+    describe 'with metrics SDK installed' do
+      let(:metric_exporter) { METRIC_EXPORTER }
+
+      before do
+        skip unless defined?(OpenTelemetry::SDK::Metrics)
+
+        metric_exporter.pull
+        metric_exporter.reset
+      end
+
+      def duration_metric
+        metric_exporter.pull
+        metric_exporter.metric_snapshots.find { |m| m.name == 'http.client.request.duration' }
+      end
+
+      def duration_data_points
+        duration_metric&.data_points || []
+      end
+
+      it 'records a successful request' do
+        Excon.get('http://example.com/success')
+
+        metric = duration_metric
+        _(metric.unit).must_equal 's'
+        _(metric.description).must_equal 'Duration of HTTP client requests.'
+        _(metric.instrument_kind).must_equal :histogram
+        _(metric.data_points.size).must_equal 1
+
+        data_point = metric.data_points.first
+        _(data_point.count).must_equal 1
+        _(data_point.attributes).must_equal(
+          'http.request.method' => 'GET',
+          'server.address' => 'example.com',
+          'server.port' => 80,
+          'http.response.status_code' => 200
+        )
+      end
+
+      it 'records a duration no longer than the span duration' do
+        Excon.get('http://example.com/success')
+
+        span_duration = (span.end_timestamp - span.start_timestamp) / 1_000_000_000.0
+        data_point = duration_data_points.first
+        _(data_point.sum).must_be :>, 0
+        _(data_point.sum).must_be :<=, span_duration
+      end
+
+      it 'records error.type for an error status code' do
+        Excon.get('http://example.com/failure')
+
+        _(duration_data_points.first.attributes).must_equal(
+          'http.request.method' => 'GET',
+          'server.address' => 'example.com',
+          'server.port' => 80,
+          'http.response.status_code' => 500,
+          'error.type' => '500'
+        )
+      end
+
+      it 'records the error class as error.type when an unexpected status code raises' do
+        expect do
+          Excon.get('http://example.com/failure', expects: 200)
+        end.must_raise Excon::Error::InternalServerError
+
+        attributes = duration_data_points.first.attributes
+        _(attributes['http.response.status_code']).must_equal 500
+        _(attributes['error.type']).must_equal 'Excon::Error::InternalServerError'
+      end
+
+      it 'records each attempt of a retried request' do
+        expect do
+          Excon.get('http://example.com/timeout', idempotent: true, retry_limit: 2)
+        end.must_raise Excon::Error::Timeout
+
+        _(exporter.finished_spans.size).must_equal 2
+        _(duration_data_points.sum(&:count)).must_equal 2
+      end
+
+      it 'records _OTHER for an unknown http method' do
+        stub_request(:purge, 'http://example.com/purge').to_return(status: 200)
+
+        Excon.new('http://example.com/purge').request(method: 'PURGE')
+
+        attributes = duration_data_points.first.attributes
+        _(attributes['http.request.method']).must_equal '_OTHER'
+        _(attributes.key?('http.request.method_original')).must_equal false
+      end
+
+      it 'does not record span-only or client context attributes' do
+        client_context_attrs = { 'peer.service' => 'foo', 'url.template' => '/users/{id}', 'http.request.method' => 'OVERRIDE' }
+        OpenTelemetry::Common::HTTP::ClientContext.with_attributes(client_context_attrs) do
+          Excon.get('http://example.com/success?hello=there')
+        end
+
+        _(duration_data_points.first.attributes).must_equal(
+          'http.request.method' => 'GET',
+          'server.address' => 'example.com',
+          'server.port' => 80,
+          'http.response.status_code' => 200
+        )
+      end
+
+      it 'records a request whose span is not sampled' do
+        with_sampler(OpenTelemetry::SDK::Trace::Samplers::ALWAYS_OFF) do
+          Excon.get('http://example.com/success')
+        end
+
+        _(exporter.finished_spans).must_be_empty
+        _(duration_data_points.first.count).must_equal 1
+      end
+
+      it 'does not record an untraced host' do
+        stub_request(:get, 'http://foobar.com/body').to_return(status: 200)
+        instrumentation.instance_variable_set(:@installed, false)
+        instrumentation.install(untraced_hosts: ['foobar.com'])
+
+        Excon.get('http://foobar.com/body')
+
+        _(duration_data_points).must_be_empty
+      end
+
+      it 'does not record in an untraced context' do
+        OpenTelemetry::Common::Utilities.untraced do
+          Excon.get('http://example.com/success')
+        end
+
+        _(duration_data_points).must_be_empty
+      end
+
+      # WebMock answers with a response that Excon did not parse and repeats
+      # allowed requests on a second connection, so these tests bypass it.
+      describe 'with a real connection' do
+        before { WebMock.disable! }
+        after { WebMock.enable! }
+
+        it 'records network.protocol.version from the response status line' do
+          port = nil
+
+          TCPServer.open('127.0.0.1', 0) do |server|
+            port = server.addr[1]
+            responder = Thread.start do
+              client = server.accept
+              client.gets("\r\n\r\n")
+              client.write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+              client.close
+            end
+
+            Excon.get("http://127.0.0.1:#{port}/success")
+            responder.join
+          end
+
+          data_point = duration_data_points.first
+          _(data_point.count).must_equal 1
+          _(data_point.attributes).must_equal(
+            'http.request.method' => 'GET',
+            'server.address' => '127.0.0.1',
+            'server.port' => port,
+            'http.response.status_code' => 200,
+            'network.protocol.version' => '1.1'
+          )
+        end
+
+        it 'records error.type and omits response attributes when no response is received' do
+          closed_port = TCPServer.open('127.0.0.1', 0) { |server| server.addr[1] }
+
+          expect do
+            Excon.get("http://127.0.0.1:#{closed_port}/success")
+          end.must_raise Excon::Error::Socket
+
+          data_point = duration_data_points.first
+          _(data_point.count).must_equal 1
+          _(data_point.attributes).must_equal(
+            'http.request.method' => 'GET',
+            'server.address' => '127.0.0.1',
+            'server.port' => closed_port,
+            'error.type' => 'Excon::Error::Socket'
+          )
+        end
+      end
+    end
+  end
+
   def assert_http_spans(scheme: 'http', host: 'localhost', port: nil, target: '/', exception: nil)
     valid_exceptions =
       case exception

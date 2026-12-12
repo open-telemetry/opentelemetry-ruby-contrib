@@ -16,3 +16,12 @@ semconv_stability.each do |mode|
     end
   end
 end
+
+# Metrics are exported only when opentelemetry-metrics-sdk is installed.
+# The metric is only recorded with stable semantic conventions.
+%w[1.3.1 1.12.0].each do |version|
+  appraise "excon-#{version}-stable-metrics" do
+    gem 'excon', "~> #{version}"
+    gem 'opentelemetry-metrics-sdk', '= 0.22.0'
+  end
+end
