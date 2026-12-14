@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'opentelemetry-instrumentation-graphql', '~> 0.32.0'
   spec.add_dependency 'opentelemetry-instrumentation-grpc', '~> 0.5.0'
   spec.add_dependency 'opentelemetry-instrumentation-gruf', '~> 0.6.0'
-  spec.add_dependency 'opentelemetry-instrumentation-http', '~> 0.30.0'
+  spec.add_dependency 'opentelemetry-instrumentation-http', '~> 0.31.0'
   spec.add_dependency 'opentelemetry-instrumentation-http_client', '~> 0.29.0'
   spec.add_dependency 'opentelemetry-instrumentation-httpx', '~> 0.8.0'
   spec.add_dependency 'opentelemetry-instrumentation-koala', '~> 0.24.0'

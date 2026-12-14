@@ -1,5 +1,10 @@
 # Release History: opentelemetry-instrumentation-excon
 
+## v0.29.2 / 2026-12-08
+
+- FIXED: Set url.query as a string when Excon query is a Hash (#2712)
+- DOCS: Document untraced_hosts option in Excon README (#2711)
+
 ## v0.29.1 / 2026-04-28
 
 - FIXED: Enable SimpleCov coverage merging across appraisal runs (#2193)

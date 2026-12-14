@@ -1,5 +1,9 @@
 # Release History: opentelemetry-instrumentation-all
 
+## v0.103.0 / 2026-12-08
+
+- ADDED: Upgrade opentelemetry-instrumentation-http to 0.31.0
+
 ## v0.102.0 / 2026-11-17
 
 - ADDED: Upgrade opentelemetry-instrumentation-aws_sdk to 0.14.0

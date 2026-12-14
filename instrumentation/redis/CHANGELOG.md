@@ -1,5 +1,10 @@
 # Release History: opentelemetry-instrumentation-redis
 
+## v0.29.1 / 2026-12-08
+
+- DOCS: Document the Redis trace_root_spans option (#2730)
+- DOCS: Document trace_root_spans
+
 ## v0.29.0 / 2026-04-14
 
 - BREAKING CHANGE: Min Ruby Version 3.3 (#2125)
