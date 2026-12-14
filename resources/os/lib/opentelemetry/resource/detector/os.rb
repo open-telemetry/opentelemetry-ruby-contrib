@@ -4,7 +4,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-require 'open3'
 require 'win32/registry' if RbConfig::CONFIG['target_os'].match?(/mswin|msys|mingw|cygwin/)
 
 module OpenTelemetry
@@ -17,6 +16,9 @@ module OpenTelemetry
         RESOURCE = OpenTelemetry::SDK::Resources::Resource
         SEMCONV = OpenTelemetry::SemConv::Incubating::OS
 
+        # Detects os attributes and creates a {OpenTelemetry::SDK::Resources::Resource} with the specified attributes.
+        #
+        # @return [OpenTelemetry::SDK::Resources::Resource]
         def detect
           resource_attributes =
             case target_os
