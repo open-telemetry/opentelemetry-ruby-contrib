@@ -37,12 +37,19 @@ This will populate the following resource attributes for compute running on Goog
 - Compute Engine:
   - `cloud.provider`
   - `cloud.account.id`
-  - `cloud.region`
+  - `cloud.platform`
   - `cloud.availability_zone`
   - `host.id`
   - `host.name`
 
 - Google Kubernetes Engine:
+  - `cloud.provider`
+  - `cloud.account.id`
+  - `cloud.platform`
+  - `cloud.region`
+  - `cloud.availability_zone`
+  - `host.id`
+  - `host.name`
   - `k8s.cluster.name`
   - `k8s.namespace.name`
   - `k8s.pod.name`
@@ -52,10 +59,25 @@ This will populate the following resource attributes for compute running on Goog
 - Google Cloud Run:
   - `cloud.provider`
   - `cloud.account.id`
+  - `cloud.platform`
   - `cloud.region`
   - `cloud.availability_zone`
   - `faas.name`
   - `faas.version`
+
+- Google Cloud Functions:
+  - `cloud.provider`
+  - `cloud.account.id`
+  - `cloud.platform`
+  - `cloud.region`
+  - `cloud.availability_zone`
+  - `faas.name`
+  - `faas.version`
+
+- Google App Engine:
+  - `cloud.provider`
+  - `cloud.account.id`
+  - `cloud.platform`
 
 ## How can I get involved?
 
