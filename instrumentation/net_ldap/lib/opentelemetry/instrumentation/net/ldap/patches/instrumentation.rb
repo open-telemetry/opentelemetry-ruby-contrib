@@ -20,7 +20,8 @@ module OpenTelemetry
                                                                                                                                                    hosts: @hosts,
                                                                                                                                                    auth: @auth,
                                                                                                                                                    base: @base,
-                                                                                                                                                   encryption: @encryption
+                                                                                                                                                   encryption: @encryption,
+                                                                                                                                                   ldap: self
                                                                                                                                                  })
             end
           end
