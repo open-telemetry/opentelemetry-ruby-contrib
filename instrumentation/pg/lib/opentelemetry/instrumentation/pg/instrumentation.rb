@@ -25,6 +25,7 @@ module OpenTelemetry
           gem_version > Gem::Version.new(MINIMUM_VERSION)
         end
 
+        option :backend_pid, default: false, validate: :boolean
         option :peer_service, default: nil, validate: :string
         option :db_statement, default: :obfuscate, validate: %I[omit include obfuscate]
         option :obfuscation_limit, default: 2000, validate: :integer

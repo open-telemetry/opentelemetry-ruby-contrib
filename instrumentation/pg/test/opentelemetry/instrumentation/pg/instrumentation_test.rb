@@ -140,6 +140,24 @@ describe OpenTelemetry::Instrumentation::PG::Instrumentation do
         _(connect_span.attributes['peer.service']).must_equal 'readonly:postgres'
       end
 
+      it 'accepts backend_pid from config for connection' do
+        instrumentation.instance_variable_set(:@installed, false)
+        instrumentation.install(backend_pid: true)
+
+        conn = PG::Connection.open(
+          host: host,
+          port: port,
+          user: user,
+          dbname: dbname,
+          password: password
+        )
+        backend_pid = conn.backend_pid
+        conn.close
+
+        connect_span = exporter.finished_spans.first
+        _(connect_span.attributes['postgresql.backend.pid']).must_equal backend_pid
+      end
+
       it 'records connection errors' do
         expect do
           PG::Connection.open(

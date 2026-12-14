@@ -23,6 +23,7 @@ module OpenTelemetry
               'db.user' => conn.user
             }
             attributes['peer.service'] = config[:peer_service] if config[:peer_service]
+            attributes['postgresql.backend.pid'] = conn.backend_pid if config[:backend_pid]
 
             h = conn.host
             if h&.start_with?('/')
