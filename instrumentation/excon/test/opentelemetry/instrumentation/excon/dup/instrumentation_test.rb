@@ -48,6 +48,12 @@ describe OpenTelemetry::Instrumentation::Excon::Instrumentation do
       _(exporter.finished_spans).must_be_empty
     end
 
+    it 'does not create http.client.request.duration' do
+      Excon.get('http://example.com/success')
+
+      _(instrumentation.client_request_duration_histogram).must_be_nil
+    end
+
     it 'after request with success code' do
       Excon.get('http://example.com/success')
 

@@ -11,7 +11,7 @@ module OpenTelemetry
         module Stable
           # Excon middleware for instrumentation
           class TracerMiddleware < ::Excon::Middleware::Base
-            # Constant for the HTTP status range
+            # Constant for the HTTP status range. Deprecated. Use HttpHelper::HTTP_STATUS_SUCCESS_RANGE
             HTTP_STATUS_SUCCESS_RANGE = (100..399)
 
             def request_call(datum)
@@ -33,6 +33,7 @@ module OpenTelemetry
               ctx = OpenTelemetry::Trace.context_with_span(span)
               datum[:otel_span] = span
               datum[:otel_token] = OpenTelemetry::Context.attach(ctx)
+              datum[:otel_start_time] = Process.clock_gettime(Process::CLOCK_MONOTONIC)
               OpenTelemetry.propagation.inject(datum[:headers])
               @stack.request_call(datum)
             end
@@ -65,13 +66,16 @@ module OpenTelemetry
             def handle_response(datum)
               span = datum.delete(:otel_span)
               token = datum.delete(:otel_token)
+              start_time = datum.delete(:otel_start_time)
               OpenTelemetry::Context.detach(token) if token
+              # The metric is recorded whether or not the span is sampled
+              record_duration_metric(start_time, datum) if start_time
               return unless span&.recording?
 
               if datum.key?(:response)
                 response = datum[:response]
                 span.set_attribute('http.response.status_code', response[:status])
-                span.status = OpenTelemetry::Trace::Status.error unless HTTP_STATUS_SUCCESS_RANGE.cover?(response[:status].to_i)
+                span.status = OpenTelemetry::Trace::Status.error unless HttpHelper::HTTP_STATUS_SUCCESS_RANGE.cover?(response[:status].to_i)
               end
 
               if datum.key?(:error)
@@ -84,8 +88,21 @@ module OpenTelemetry
               OpenTelemetry.handle_error(e)
             end
 
+            def record_duration_metric(start_time, datum)
+              duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time
+              histogram = client_request_duration_histogram
+              return unless histogram
+
+              error_type = datum[:error].class.name if datum.key?(:error)
+              histogram.record(duration, attributes: HttpHelper.metric_attrs(datum[:method], datum[:hostname], datum[:port], datum[:response], error_type))
+            end
+
             def tracer
               Excon::Instrumentation.instance.tracer
+            end
+
+            def client_request_duration_histogram
+              Excon::Instrumentation.instance.client_request_duration_histogram
             end
 
             def untraced?(datum)
