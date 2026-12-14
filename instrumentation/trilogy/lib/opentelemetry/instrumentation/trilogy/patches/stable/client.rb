@@ -16,8 +16,7 @@ module OpenTelemetry
           module Client
             def initialize(options = {})
               @connection_options = options # This is normally done by Trilogy#initialize
-              @_otel_database_name = connection_options&.dig(:database)
-              @_otel_base_attributes = _build_otel_base_attributes.freeze
+              _otel_init_base_attributes
 
               tracer.in_span(
                 'connect',
@@ -33,6 +32,7 @@ module OpenTelemetry
             end
 
             def ping(...)
+              _otel_init_base_attributes
               tracer.in_span(
                 'ping',
                 attributes: client_attributes.merge!(OpenTelemetry::Instrumentation::Trilogy.attributes),
@@ -47,6 +47,7 @@ module OpenTelemetry
             end
 
             def query(sql)
+              _otel_init_base_attributes
               context_attributes = OpenTelemetry::Instrumentation::Trilogy.attributes
 
               tracer.in_span(
@@ -76,6 +77,15 @@ module OpenTelemetry
             end
 
             private
+
+            # A client created before the instrumentation was installed never ran
+            # the patched #initialize, so build the cached values on first use.
+            def _otel_init_base_attributes
+              return if @_otel_base_attributes
+
+              @_otel_database_name = connection_options&.dig(:database)
+              @_otel_base_attributes = _build_otel_base_attributes.freeze
+            end
 
             def _build_otel_base_attributes
               mysql_host = connection_options&.fetch(:host, nil) || 'unknown sock'
