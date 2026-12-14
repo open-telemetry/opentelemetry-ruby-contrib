@@ -239,6 +239,28 @@ describe 'OpenTelemetry::Instrumentation::Trilogy (dup semconv)' do
       end
     end
 
+    describe 'with a client created before the instrumentation was installed' do
+      # Such a client never ran the patched #initialize. Remove what it sets
+      # to get the same state.
+      let(:client) do
+        Trilogy.new(driver_options).tap do |early_client|
+          early_client.remove_instance_variable(:@_otel_database_name)
+          early_client.remove_instance_variable(:@_otel_base_attributes)
+        end
+      end
+
+      it 'traces ping and query' do
+        client.ping
+        client.query('SELECT 1')
+
+        ping_span, query_span = exporter.finished_spans.last(2)
+        _(ping_span.name).must_equal 'ping'
+        _(query_span.name).must_equal 'select'
+        _(query_span.attributes[OpenTelemetry::SemanticConventions::Trace::DB_NAME]).must_equal(database)
+        _(query_span.attributes['db.namespace']).must_equal(database)
+      end
+    end
+
     describe 'when quering for the connected host' do
       it 'spans will include both old and stable attributes' do
         _(client.connected_host).wont_be_nil
