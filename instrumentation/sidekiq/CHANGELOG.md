@@ -1,5 +1,9 @@
 # Release History: opentelemetry-instrumentation-sidekiq
 
+## v0.29.1 / 2026-12-08
+
+- DOCS: Document Sidekiq instrumentation configuration options (#2731)
+
 ## v0.29.0 / 2026-04-14
 
 - BREAKING CHANGE: Min Ruby Version 3.3 (#2125)

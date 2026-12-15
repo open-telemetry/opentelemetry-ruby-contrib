@@ -2,12 +2,12 @@
 
 if Gem::Version.new(RUBY_VERSION) < Gem::Version.new('4')
   appraise 'redis-4.x' do
-    gem 'redis-client', '= 0.31.0'
+    gem 'redis-client', '= 0.32.0'
     gem 'redis', '< 5.0.0'
   end
 end
 
-%w[5.0.0 5.4.1].each do |version|
+%w[5.0.0 6.1.1].each do |version|
   appraise "redis-#{version}" do
     gem 'redis', "~> #{version}"
   end

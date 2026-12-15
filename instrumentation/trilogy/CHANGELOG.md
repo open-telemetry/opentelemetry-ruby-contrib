@@ -1,5 +1,10 @@
 # Release History: opentelemetry-instrumentation-trilogy
 
+## v0.69.2 / 2026-12-08
+
+- DOCS: Correct Trilogy obfuscation_limit documentation (#2733)
+- DOCS: Describe what obfuscation_limit does to long queries
+
 ## v0.69.1 / 2026-10-13
 
 - FIXED: Encode SQL commenter propagation keys (#2634, #2638)

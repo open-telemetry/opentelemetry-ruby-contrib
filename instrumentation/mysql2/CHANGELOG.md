@@ -1,5 +1,9 @@
 # Release History: opentelemetry-instrumentation-mysql2
 
+## v0.34.2 / 2026-12-08
+
+- DOCS: Document mysql2 instrumentation configuration options (#2729)
+
 ## v0.34.1 / 2026-10-13
 
 - FIXED: Encode SQL commenter propagation keys (#2634, #2638)
