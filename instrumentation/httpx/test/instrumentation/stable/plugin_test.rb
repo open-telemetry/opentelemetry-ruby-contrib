@@ -224,12 +224,13 @@ describe OpenTelemetry::Instrumentation::HTTPX::Stable::Plugin do
         HTTPX.get('http://example.com/success')
 
         data_point = duration_metric.data_points.first
-        _(data_point.attributes).must_equal(
+        expected = {
           'http.request.method' => 'GET',
           'server.address' => 'example.com',
           'server.port' => 80,
           'http.response.status_code' => 200
-        )
+        }
+        _(data_point.attributes).must_equal(expected)
       end
 
       it 'records a duration close to the span duration' do
@@ -245,13 +246,14 @@ describe OpenTelemetry::Instrumentation::HTTPX::Stable::Plugin do
         HTTPX.get('http://example.com/failure')
 
         data_point = duration_data_points.first
-        _(data_point.attributes).must_equal(
+        expected = {
           'http.request.method' => 'GET',
           'server.address' => 'example.com',
           'server.port' => 80,
           'http.response.status_code' => 500,
           'error.type' => '500'
-        )
+        }
+        _(data_point.attributes).must_equal(expected)
       end
 
       it 'records error.type for an exception' do
@@ -260,23 +262,25 @@ describe OpenTelemetry::Instrumentation::HTTPX::Stable::Plugin do
         attributes = duration_data_points.first.attributes.dup
         # HTTPX reports a stubbed timeout as TimeoutError (1.7) or RequestTimeoutError (1.9)
         _(%w[HTTPX::TimeoutError HTTPX::RequestTimeoutError]).must_include attributes.delete('error.type')
-        _(attributes).must_equal(
+        expected = {
           'http.request.method' => 'GET',
           'server.address' => 'example.com',
           'server.port' => 80
-        )
+        }
+        _(attributes).must_equal(expected)
       end
 
       it 'records _OTHER for an unknown http method' do
         stub_request(:purge, 'http://example.com/cache').to_return(status: 200)
         HTTPX.request('PURGE', 'http://example.com/cache')
 
-        _(duration_data_points.first.attributes).must_equal(
+        expected = {
           'http.request.method' => '_OTHER',
           'server.address' => 'example.com',
           'server.port' => 80,
           'http.response.status_code' => 200
-        )
+        }
+        _(duration_data_points.first.attributes).must_equal(expected)
       end
 
       it 'does not record span-only or client context attributes' do
@@ -289,12 +293,13 @@ describe OpenTelemetry::Instrumentation::HTTPX::Stable::Plugin do
         end
 
         data_point = duration_metric.data_points.first
-        _(data_point.attributes).must_equal(
+        expected = {
           'http.request.method' => 'GET',
           'server.address' => 'example.com',
           'server.port' => 80,
           'http.response.status_code' => 200
-        )
+        }
+        _(data_point.attributes).must_equal(expected)
       end
     end
   end
