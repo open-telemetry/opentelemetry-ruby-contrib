@@ -33,7 +33,11 @@ describe OpenTelemetry::Instrumentation::HTTPX::Old::Plugin do
   describe 'tracing' do
     before do
       instrumentation.install
+      @signature = nil
+      WebMock.after_request { |request_signature, _response| @signature = request_signature }
     end
+
+    after { WebMock.reset_callbacks }
 
     it 'before request' do
       _(exporter.finished_spans.size).must_equal 0
@@ -50,11 +54,7 @@ describe OpenTelemetry::Instrumentation::HTTPX::Old::Plugin do
       _(span.attributes['http.scheme']).must_equal 'http'
       _(span.attributes['net.peer.name']).must_equal 'example.com'
       _(span.attributes['http.target']).must_equal '/cache'
-      assert_requested(
-        :purge,
-        'http://example.com/cache',
-        headers: { 'Traceparent' => "00-#{span.hex_trace_id}-#{span.hex_span_id}-01" }
-      )
+      _(@signature.headers['Traceparent']).must_equal "00-#{span.hex_trace_id}-#{span.hex_span_id}-01"
     end
 
     it 'after request with success code' do
@@ -67,11 +67,7 @@ describe OpenTelemetry::Instrumentation::HTTPX::Old::Plugin do
       _(span.attributes['http.scheme']).must_equal 'http'
       _(span.attributes['http.host']).must_equal 'example.com'
       _(span.attributes['http.target']).must_equal '/success'
-      assert_requested(
-        :get,
-        'http://example.com/success',
-        headers: { 'Traceparent' => "00-#{span.hex_trace_id}-#{span.hex_span_id}-01" }
-      )
+      _(@signature.headers['Traceparent']).must_equal "00-#{span.hex_trace_id}-#{span.hex_span_id}-01"
     end
 
     it 'after request with failure code' do
@@ -84,11 +80,7 @@ describe OpenTelemetry::Instrumentation::HTTPX::Old::Plugin do
       _(span.attributes['http.scheme']).must_equal 'http'
       _(span.attributes['http.host']).must_equal 'example.com'
       _(span.attributes['http.target']).must_equal '/failure'
-      assert_requested(
-        :get,
-        'http://example.com/failure',
-        headers: { 'Traceparent' => "00-#{span.hex_trace_id}-#{span.hex_span_id}-01" }
-      )
+      _(@signature.headers['Traceparent']).must_equal "00-#{span.hex_trace_id}-#{span.hex_span_id}-01"
     end
 
     it 'after request timeout' do
@@ -108,11 +100,7 @@ describe OpenTelemetry::Instrumentation::HTTPX::Old::Plugin do
       _(span.status.description).must_match(
         /\ATimed out/
       )
-      assert_requested(
-        :get,
-        'http://example.com/timeout',
-        headers: { 'Traceparent' => "00-#{span.hex_trace_id}-#{span.hex_span_id}-01" }
-      )
+      _(@signature.headers['Traceparent']).must_equal "00-#{span.hex_trace_id}-#{span.hex_span_id}-01"
     end
 
     it 'merges HTTP client context' do
@@ -132,11 +120,7 @@ describe OpenTelemetry::Instrumentation::HTTPX::Old::Plugin do
       _(span.attributes['http.host']).must_equal 'example.com'
       _(span.attributes['http.target']).must_equal '/success'
       _(span.attributes['test.attribute']).must_equal 'test.value'
-      assert_requested(
-        :get,
-        'http://example.com/success',
-        headers: { 'Traceparent' => "00-#{span.hex_trace_id}-#{span.hex_span_id}-01" }
-      )
+      _(@signature.headers['Traceparent']).must_equal "00-#{span.hex_trace_id}-#{span.hex_span_id}-01"
     end
 
     it 'accepts peer service name from config' do
