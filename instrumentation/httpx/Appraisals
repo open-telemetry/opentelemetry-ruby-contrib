@@ -21,6 +21,6 @@ semconv_stability = %w[dup stable old]
   # The metric is only recorded with stable semantic conventions.
   appraise "httpx-#{version}-stable-metrics" do
     gem 'httpx', "~> #{version}"
-    gem 'opentelemetry-metrics-sdk', '~> 0.20.0'
+    gem 'opentelemetry-metrics-sdk', '~> 0.23.0'
   end
 end
