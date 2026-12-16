@@ -109,6 +109,15 @@ module OpenTelemetry
           end
         end
 
+        # Optionally set the schema url of this instrumentation. If not explicitly set,
+        # the schema url will default to nil.
+        #
+        # @param [String] telemetry_schema_url The version of the instrumentation package
+        def telemetry_schema_url(telemetry_schema_url = nil)
+          @telemetry_schema_url = telemetry_schema_url if telemetry_schema_url
+          @telemetry_schema_url
+        end
+
         # The install block for this instrumentation. This will be where you install
         # instrumentation, either by framework hook or applying a monkey patch.
         #
@@ -165,7 +174,7 @@ module OpenTelemetry
         end
 
         def instance
-          @instance ||= new(instrumentation_name, instrumentation_version, install_blk,
+          @instance ||= new(instrumentation_name, instrumentation_version, telemetry_schema_url, install_blk,
                             present_blk, compatible_blk, options)
         end
 
@@ -191,15 +200,16 @@ module OpenTelemetry
         end
       end
 
-      attr_reader :name, :version, :config, :installed, :tracer, :meter, :logger
+      attr_reader :name, :version, :schema_url, :config, :installed, :tracer, :meter, :logger
 
       alias installed? installed
 
       # rubocop:disable-next Metrics/ParameterLists
-      def initialize(name, version, install_blk, present_blk,
+      def initialize(name, version, schema_url, install_blk, present_blk,
                      compatible_blk, options)
         @name = name
         @version = version
+        @schema_url = schema_url
         @install_blk = install_blk
         @present_blk = present_blk
         @compatible_blk = compatible_blk
@@ -224,7 +234,7 @@ module OpenTelemetry
         @config = config_options(config)
         return false unless installable?(config)
 
-        @tracer = OpenTelemetry.tracer_provider.tracer(name, version)
+        @tracer = OpenTelemetry.tracer_provider.tracer(name, version, schema_url: schema_url)
         @meter = OpenTelemetry::Internal.meter_provider.meter(name, version: version)
         @logger = OpenTelemetry::Internal.logger_provider.logger(name: name, version: version)
 
