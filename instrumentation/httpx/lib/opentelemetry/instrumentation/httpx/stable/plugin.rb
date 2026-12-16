@@ -31,6 +31,24 @@ module OpenTelemetry
           extend HTTPX::Plugin::RequestTracer
           extend self
 
+          # Starts the span and records the monotonic start time of the attempt.
+          #
+          # @param request [::HTTPX::Request] the request attempt that started
+          # @return [void]
+          def start(request)
+            super
+            request.otel_monotonic_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          end
+
+          # Clears the monotonic start time when the request is reset for a retry.
+          #
+          # @param request [::HTTPX::Request] the request attempt being reset
+          # @return [void]
+          def reset(request)
+            super
+            request.otel_monotonic_start = nil
+          end
+
           # Finishes the span, then records the request duration metric for the attempt.
           #
           # @param request [::HTTPX::Request] the request attempt that finished
@@ -38,11 +56,12 @@ module OpenTelemetry
           # @return [void]
           def finish(request, response)
             super
-            return if request.init_time.nil?
+            return if request.otel_monotonic_start.nil?
 
             begin
+              duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - request.otel_monotonic_start
               normalized_verb = HttpHelper.normalized_method_name(request.verb)
-              record_duration_metric(request.init_time, normalized_verb, request.uri, response)
+              record_duration_metric(duration, normalized_verb, request.uri, response)
             rescue StandardError => e
               OpenTelemetry.handle_error(exception: e)
             end
@@ -101,16 +120,14 @@ module OpenTelemetry
           # Records one measurement on the `http.client.request.duration` histogram.
           # Does nothing when no histogram exists (no metrics SDK installed).
           #
-          # @param start_time [Time] when the request attempt started
+          # @param duration [Float] the request attempt duration in seconds.
           # @param http_method [String] the normalized HTTP method, or `_OTHER`
           # @param uri [URI::Generic] the request URI, used for `server.address` and `server.port`
           # @param response [::HTTPX::Response, ::HTTPX::ErrorResponse] the response, or the error that ended the attempt
           # @return [void]
-          def record_duration_metric(start_time, http_method, uri, response)
+          def record_duration_metric(duration, http_method, uri, response)
             histogram = client_request_duration_histogram
             return unless histogram
-
-            duration = ::Time.now - start_time
 
             attributes = {
               'http.request.method' => http_method,
