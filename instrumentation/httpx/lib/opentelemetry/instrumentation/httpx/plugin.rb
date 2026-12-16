@@ -16,7 +16,7 @@ module OpenTelemetry
 
         # Request patch to initiate the trace on initialization.
         module RequestMethods
-          attr_accessor :otel_span
+          attr_accessor :otel_span, :otel_monotonic_start
         end
 
         # base request tracer
