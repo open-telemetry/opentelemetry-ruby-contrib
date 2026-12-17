@@ -25,7 +25,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
   spec.required_ruby_version = '>= 3.3'
 
-  spec.add_dependency 'opentelemetry-api', '~> 1.7'
+  spec.add_dependency 'opentelemetry-api', '~> 1.12'
   spec.add_dependency 'opentelemetry-common', '~> 0.21'
   spec.add_dependency 'opentelemetry-logs-api', '~> 0.6'
   spec.add_dependency 'opentelemetry-metrics-api', '~> 0.9'

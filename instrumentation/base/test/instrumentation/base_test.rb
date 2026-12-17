@@ -13,6 +13,7 @@ describe OpenTelemetry::Instrumentation::Base do
     Class.new(OpenTelemetry::Instrumentation::Base) do
       instrumentation_name 'test_instrumentation'
       instrumentation_version '0.1.1'
+      telemetry_schema_url 'test_schema_url'
     end
   end
 
@@ -24,6 +25,7 @@ describe OpenTelemetry::Instrumentation::Base do
 
       instrumentation_name 'test_instrumentation'
       instrumentation_version '0.1.1'
+      telemetry_schema_url 'test_schema_url'
 
       present do
         @present_called = true
@@ -88,6 +90,12 @@ describe OpenTelemetry::Instrumentation::Base do
   describe '#version' do
     it 'returns instrumentation version' do
       _(instrumentation.instance.version).must_equal('0.1.1')
+    end
+  end
+
+  describe '#schema_url' do
+    it 'returns schema url' do
+      _(instrumentation.instance.schema_url).must_equal('test_schema_url')
     end
   end
 
@@ -423,6 +431,12 @@ describe OpenTelemetry::Instrumentation::Base do
     describe '#version' do
       it 'defaults to 0.0.0' do
         _(MinimalBase.instance.version).must_equal('0.0.0')
+      end
+    end
+
+    describe '#schema_url' do
+      it 'returns schema url' do
+        _(MinimalBase.instance.schema_url).must_be_nil
       end
     end
   end
