@@ -54,6 +54,20 @@ OpenTelemetry::SDK.configure do |c|
 end
 ```
 
+### Configuration options
+
+```ruby
+OpenTelemetry::SDK.configure do |c|
+  c.use 'OpenTelemetry::Instrumentation::Sinatra', {
+    # The Rack instrumentation is installed as part of the Sinatra instrumentation by default.
+    # Set install_rack to false when you have more than one Rack application and want to
+    # choose where the tracing middleware goes yourself. Sinatra still needs the Rack
+    # instrumentation installed, and logs a warning when it is not.
+    install_rack: false,
+  }
+end
+```
+
 ## How can I get involved?
 
 The `opentelemetry-instrumentation-sinatra` gem source is [on github][repo-github], along with related gems.
