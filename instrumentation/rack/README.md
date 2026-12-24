@@ -43,6 +43,35 @@ OpenTelemetry::SDK.configure do |c|
 end
 ```
 
+### Configuration options
+
+```ruby
+OpenTelemetry::SDK.configure do |c|
+  c.use 'OpenTelemetry::Instrumentation::Rack', {
+    # Request and response headers to record as span attributes, named
+    # http.request.header.<name> and http.response.header.<name>. None are recorded by default.
+    allowed_request_headers: ['X-Request-Id'],
+    allowed_response_headers: ['Content-Type'],
+
+    # Requests whose path (PATH_INFO) exactly matches one of these are not traced.
+    untraced_endpoints: ['/health'],
+
+    # A callable that takes the Rack env and returns true for requests that should not be traced.
+    untraced_requests: ->(env) { env['HTTP_USER_AGENT']&.include?('kube-probe') },
+
+    # Propagators that inject the current trace context into the response headers, for
+    # example to help with debugging. None by default. ResponseTextMapPropagator, which writes
+    # a traceresponse header, comes from the opentelemetry-sdk-experimental gem.
+    response_propagators: [OpenTelemetry::Trace::Propagation::TraceContext::ResponseTextMapPropagator.new],
+
+    # Records an extra http_server.proxy span that starts at the time in the X-Request-Start or
+    # X-Queue-Start header set by a frontend proxy, so the time a request waited is visible.
+    # Disabled by default, and only used with use_rack_events: false (see below).
+    record_frontend_span: true,
+  }
+end
+```
+
 ## Rack Middleware vs Rack Events
 
 Since `v0.24.0`, this instrumentation uses `Rack::Events` as opposed to `Middleware` to support Requests that use Buffered Response Bodies.
