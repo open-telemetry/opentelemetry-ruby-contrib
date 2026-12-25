@@ -199,7 +199,8 @@ describe OpenTelemetry::Instrumentation::Sinatra do
                       'http.request.method' => 'GET',
                       'url.scheme' => 'http',
                       'url.path' => '/error',
-                      'http.response.status_code' => 500
+                      'http.response.status_code' => 500,
+                      'error.type' => '500'
                     })
       _(exporter.finished_spans.flat_map(&:events).map(&:name)).must_equal(['exception'])
     end

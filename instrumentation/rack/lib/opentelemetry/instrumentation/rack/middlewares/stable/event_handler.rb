@@ -97,6 +97,7 @@ module OpenTelemetry
               return unless span.recording?
 
               span.record_exception(error)
+              span.set_attribute('error.type', error.class.name) if error.class.name
               span.status = OpenTelemetry::Trace::Status.error(error.class.name)
             rescue StandardError => e
               OpenTelemetry.handle_error(exception: e)
@@ -133,6 +134,7 @@ module OpenTelemetry
 
             def extract_response_attributes(response)
               attributes = { 'http.response.status_code' => response.status.to_i }
+              attributes['error.type'] = response.status.to_s if response.server_error?
               attributes.merge!(extract_response_headers(response.headers))
               attributes
             end

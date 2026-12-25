@@ -330,8 +330,22 @@ describe 'OpenTelemetry::Instrumentation::Rack::Middlewares::Stable::EventHandle
 
       it 'leaves status code unset' do
         _(rack_span.attributes['http.response.status_code']).must_equal 404
+        _(rack_span.attributes.key?('error.type')).must_equal false
         _(rack_span.kind).must_equal :server
         _(rack_span.status.code).must_equal OpenTelemetry::Trace::Status::UNSET
+      end
+    end
+
+    describe '#called with 500 level http status code' do
+      let(:service) do
+        ->(_env) { [503, { 'Foo-Bar' => 'foo bar response header' }, ['Service Unavailable']] }
+      end
+
+      it 'records the status code as error.type' do
+        _(rack_span.attributes['http.response.status_code']).must_equal 503
+        _(rack_span.attributes['error.type']).must_equal '503'
+        _(rack_span.kind).must_equal :server
+        _(rack_span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
       end
     end
   end
@@ -469,6 +483,7 @@ describe 'OpenTelemetry::Instrumentation::Rack::Middlewares::Stable::EventHandle
         get '/'
       end
 
+      _(rack_span.attributes['error.type']).must_equal 'EventHandlerError'
       _(rack_span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
     end
   end
