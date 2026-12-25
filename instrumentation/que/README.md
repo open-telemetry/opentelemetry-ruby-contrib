@@ -59,6 +59,15 @@ OpenTelemetry::SDK.configure do |c|
 end
 ```
 
+The poller's `Que::Poller#poll` calls are not traced by default. To create a
+`Que::Poller#poll` span for each poll, set `trace_poller` to `true`:
+
+```ruby
+OpenTelemetry::SDK.configure do |c|
+  c.use 'OpenTelemetry::Instrumentation::Que', trace_poller: true
+end
+```
+
 ## How can I get involved?
 
 The `opentelemetry-instrumentation-que` gem source is [on github][repo-github], along with related gems.
