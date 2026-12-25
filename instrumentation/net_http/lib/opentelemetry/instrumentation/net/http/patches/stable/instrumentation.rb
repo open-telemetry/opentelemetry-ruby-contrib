@@ -51,6 +51,7 @@ module OpenTelemetry
                     response
                   rescue StandardError => e
                     error_type = e.class.name
+                    span.set_attribute('error.type', error_type) if error_type
                     raise
                   ensure
                     record_duration_metric(start_time, attributes['http.request.method'], response, error_type)
@@ -95,7 +96,11 @@ module OpenTelemetry
                 status_code = response.code.to_i
 
                 span.set_attribute('http.response.status_code', status_code)
-                span.status = OpenTelemetry::Trace::Status.error unless HttpHelper::HTTP_STATUS_SUCCESS_RANGE.cover?(status_code)
+                span.set_attribute('network.protocol.version', response.http_version) if response.http_version
+                return if HttpHelper::HTTP_STATUS_SUCCESS_RANGE.cover?(status_code)
+
+                span.set_attribute('error.type', response.code)
+                span.status = OpenTelemetry::Trace::Status.error
               end
 
               def record_duration_metric(start_time, method, response, error_type)

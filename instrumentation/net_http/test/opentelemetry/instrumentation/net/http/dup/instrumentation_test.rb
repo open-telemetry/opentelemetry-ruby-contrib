@@ -65,6 +65,8 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
       _(span.attributes['http.request.method']).must_equal 'GET'
       _(span.attributes['url.scheme']).must_equal 'http'
       _(span.attributes['http.response.status_code']).must_equal 200
+      _(span.attributes['network.protocol.version']).must_equal '1.0'
+      _(span.attributes.key?('error.type')).must_equal false
       _(span.attributes['url.path']).must_equal '/success'
       _(span.attributes['server.address']).must_equal 'example.com'
       _(span.attributes['server.port']).must_equal 80
@@ -90,6 +92,8 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
       _(span.attributes['http.request.method']).must_equal 'POST'
       _(span.attributes['url.scheme']).must_equal 'http'
       _(span.attributes['http.response.status_code']).must_equal 500
+      _(span.attributes['network.protocol.version']).must_equal '1.0'
+      _(span.attributes['error.type']).must_equal '500'
       _(span.attributes['url.path']).must_equal '/failure'
       _(span.attributes['server.address']).must_equal 'example.com'
       _(span.attributes['server.port']).must_equal 80
@@ -148,6 +152,8 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
       _(span.attributes['http.request.method']).must_equal 'GET'
       _(span.attributes['url.scheme']).must_equal 'https'
       _(span.attributes['http.response.status_code']).must_be_nil
+      _(span.attributes['network.protocol.version']).must_be_nil
+      _(span.attributes['error.type']).must_equal 'Net::OpenTimeout'
       _(span.attributes['url.path']).must_equal '/timeout'
       _(span.attributes['server.address']).must_equal 'example.com'
       _(span.attributes['server.port']).must_equal 443
@@ -162,6 +168,14 @@ describe OpenTelemetry::Instrumentation::Net::HTTP::Instrumentation do
         'https://example.com/timeout',
         headers: { 'Traceparent' => "00-#{span.hex_trace_id}-#{span.hex_span_id}-01" }
       )
+    end
+
+    it 'does not record a nil network.protocol.version' do
+      allow_any_instance_of(Net::HTTPResponse).to receive(:http_version).and_return(nil)
+      Net::HTTP.get('example.com', '/success')
+
+      _(span.attributes['http.response.status_code']).must_equal 200
+      _(span.attributes.key?('network.protocol.version')).must_equal false
     end
 
     it 'merges http client attributes' do
