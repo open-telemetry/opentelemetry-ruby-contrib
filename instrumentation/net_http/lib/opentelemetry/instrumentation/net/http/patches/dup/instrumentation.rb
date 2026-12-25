@@ -47,6 +47,9 @@ module OpenTelemetry
                   super.tap do |response|
                     annotate_span_with_response!(span, response)
                   end
+                rescue StandardError => e
+                  span.set_attribute('error.type', e.class.name) if e.class.name
+                  raise
                 end
               end
 
@@ -90,7 +93,11 @@ module OpenTelemetry
 
                 span.set_attribute(OpenTelemetry::SemanticConventions::Trace::HTTP_STATUS_CODE, status_code)
                 span.set_attribute('http.response.status_code', status_code)
-                span.status = OpenTelemetry::Trace::Status.error unless HTTP_STATUS_SUCCESS_RANGE.cover?(status_code)
+                span.set_attribute('network.protocol.version', response.http_version) if response.http_version
+                return if HTTP_STATUS_SUCCESS_RANGE.cover?(status_code)
+
+                span.set_attribute('error.type', response.code)
+                span.status = OpenTelemetry::Trace::Status.error
               end
 
               def tracer
