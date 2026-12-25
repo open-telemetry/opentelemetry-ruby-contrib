@@ -86,6 +86,9 @@ module OpenTelemetry
                       config[:response_propagators].each { |propagator| propagator.inject(headers) }
                     end
                   end
+                rescue StandardError => e
+                  request_span.set_attribute('error.type', e.class.name) if e.class.name
+                  raise
                 end
               end
             ensure
@@ -163,7 +166,10 @@ module OpenTelemetry
             end
 
             def set_attributes_after_request(span, status, headers, _response)
-              span.status = OpenTelemetry::Trace::Status.error if (500..599).cover?(status.to_i)
+              if (500..599).cover?(status.to_i)
+                span.set_attribute('error.type', status.to_s)
+                span.status = OpenTelemetry::Trace::Status.error
+              end
               span.set_attribute('http.status_code', status)
               span.set_attribute('http.response.status_code', status)
 

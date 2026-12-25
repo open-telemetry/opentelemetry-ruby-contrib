@@ -320,8 +320,22 @@ describe OpenTelemetry::Instrumentation::Rack::Middlewares::Stable::TracerMiddle
 
       it 'leaves status code unset' do
         _(first_span.attributes['http.response.status_code']).must_equal 404
+        _(first_span.attributes.key?('error.type')).must_equal false
         _(first_span.kind).must_equal :server
         _(first_span.status.code).must_equal OpenTelemetry::Trace::Status::UNSET
+      end
+    end
+
+    describe '#called with 500 level http status code' do
+      let(:app) do
+        ->(_env) { [503, { 'Foo-Bar' => 'foo bar response header' }, ['Service Unavailable']] }
+      end
+
+      it 'records the status code as error.type' do
+        _(first_span.attributes['http.response.status_code']).must_equal 503
+        _(first_span.attributes['error.type']).must_equal '503'
+        _(first_span.kind).must_equal :server
+        _(first_span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
       end
     end
   end
@@ -410,6 +424,7 @@ describe OpenTelemetry::Instrumentation::Rack::Middlewares::Stable::TracerMiddle
       assert_raises SimulatedError do
         Rack::MockRequest.new(rack_builder).get('/', env)
       end
+      _(first_span.attributes['error.type']).must_equal 'SimulatedError'
       _(first_span.status.code).must_equal OpenTelemetry::Trace::Status::ERROR
     end
   end
