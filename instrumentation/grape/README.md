@@ -58,6 +58,21 @@ OpenTelemetry::SDK.configure do |c|
 end
 ```
 
+#### `:install_rack` (boolean)
+
+Install the Rack instrumentation as part of installing the Grape instrumentation.
+
+- Defaults to `true`.
+- Set it to `false` when you have more than one Rack application and want to choose where the tracing middleware goes yourself.
+
+Example:
+
+```ruby
+OpenTelemetry::SDK.configure do |c|
+  c.use 'OpenTelemetry::Instrumentation::Grape', { install_rack: false }
+end
+```
+
 Note that the `endpoint_run` event cannot be ignored. If you need to disable the instrumentation, set `:enabled` to `false`:
 
 ```ruby
