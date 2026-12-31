@@ -1,6 +1,6 @@
 services:
   kafka:
-    image: confluentinc/cp-kafka:8.2.5@sha256:6b896a7b795f72f117247be497bead09c5b13878ca87949ec6dfa2eff23fbf68
+    image: confluentinc/cp-kafka:8.2.6@sha256:7db239c0980b3788da4d07b7da2ffb0742517edaf148ea545453f5bcefd47c81
     ports:
       - "9093:9093"
       - "29092:29092"
