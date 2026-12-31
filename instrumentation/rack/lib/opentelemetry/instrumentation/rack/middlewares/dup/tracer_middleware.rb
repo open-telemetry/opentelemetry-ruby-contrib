@@ -4,6 +4,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+require_relative '../../util'
 require 'opentelemetry/trace/status'
 
 module OpenTelemetry
@@ -124,13 +125,14 @@ module OpenTelemetry
             end
 
             def request_span_attributes(env:)
+              request_method = Util::HTTPMethod.normalize(env['REQUEST_METHOD'])
               attributes = {
-                'http.method' => env['REQUEST_METHOD'],
+                'http.method' => request_method,
                 'http.host' => env['HTTP_HOST'] || 'unknown',
                 'server.address' => env['HTTP_HOST'] || 'unknown',
                 'http.scheme' => env['rack.url_scheme'],
                 'http.target' => env['QUERY_STRING'].empty? ? env['PATH_INFO'] : "#{env['PATH_INFO']}?#{env['QUERY_STRING']}",
-                'http.request.method' => env['REQUEST_METHOD'],
+                'http.request.method' => request_method,
                 'url.scheme' => env['rack.url_scheme'],
                 'url.path' => env['PATH_INFO']
               }
@@ -158,7 +160,7 @@ module OpenTelemetry
               if (implementation = config[:url_quantization])
                 implementation.call(request_uri_or_path_info, env)
               else
-                env['REQUEST_METHOD']
+                Util::HTTPMethod.span_name(env['REQUEST_METHOD'])
               end
             end
 
