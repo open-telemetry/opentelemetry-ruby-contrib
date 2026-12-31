@@ -70,6 +70,37 @@ describe OpenTelemetry::Instrumentation::Rack::Middlewares::Stable::TracerMiddle
       _(first_span.kind).must_equal :server
     end
 
+    describe 'with an unknown request method' do
+      let(:env) { Hash('REQUEST_METHOD' => 'FOO') }
+
+      before do
+        exporter.reset
+        Rack::MockRequest.new(rack_builder).get(uri, env)
+      end
+
+      it 'records _OTHER and uses HTTP as the span name' do
+        _(first_span.attributes['http.request.method']).must_equal '_OTHER'
+        _(first_span.name).must_equal 'HTTP'
+      end
+    end
+
+    describe 'with an invalid UTF-8 request method' do
+      let(:env) { Hash('REQUEST_METHOD' => "G\xFFT".b) }
+
+      before do
+        exporter.reset
+        Rack::MockRequest.new(rack_builder).get(uri, env)
+      end
+
+      it 'records _OTHER and produces an encodable span name' do
+        _(first_span.attributes['http.request.method']).must_equal '_OTHER'
+        _(first_span.name).must_equal 'HTTP'
+        _(first_span.name.valid_encoding?).must_equal true
+        _(first_span.name.encoding).must_equal Encoding::UTF_8
+        _(first_span.attributes['http.request.method'].valid_encoding?).must_equal true
+      end
+    end
+
     it 'does not explicitly set status OK' do
       _(first_span.status.code).must_equal OpenTelemetry::Trace::Status::UNSET
     end

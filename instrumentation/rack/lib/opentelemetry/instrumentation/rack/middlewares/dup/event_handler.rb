@@ -179,7 +179,7 @@ module OpenTelemetry
                 request_uri_or_path_info = request.env['REQUEST_URI'] || request.path_info
                 implementation.call(request_uri_or_path_info, request.env)
               else
-                request.request_method.to_s
+                Util::HTTPMethod.span_name(request.request_method)
               end
             end
 
@@ -192,13 +192,14 @@ module OpenTelemetry
             end
 
             def request_span_attributes(env)
+              request_method = Util::HTTPMethod.normalize(env['REQUEST_METHOD'])
               attributes = {
-                'http.method' => env['REQUEST_METHOD'],
+                'http.method' => request_method,
                 'http.host' => env['HTTP_HOST'] || 'unknown',
                 'server.address' => env['HTTP_HOST'] || 'unknown',
                 'http.scheme' => env['rack.url_scheme'],
                 'http.target' => env['QUERY_STRING'].empty? ? env['PATH_INFO'] : "#{env['PATH_INFO']}?#{env['QUERY_STRING']}",
-                'http.request.method' => env['REQUEST_METHOD'],
+                'http.request.method' => request_method,
                 'url.scheme' => env['rack.url_scheme'],
                 'url.path' => env['PATH_INFO']
               }

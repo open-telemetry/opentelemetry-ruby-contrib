@@ -9,6 +9,7 @@ module OpenTelemetry
     module Rack
       # Provides utilities methods for creating Rack spans
       module Util
+        require_relative 'util/http_method'
         require_relative 'util/queue_time'
       end
     end

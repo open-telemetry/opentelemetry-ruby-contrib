@@ -107,6 +107,37 @@ describe 'OpenTelemetry::Instrumentation::Rack::Middlewares::Stable::EventHandle
       _(proxy_event).must_be_nil
     end
 
+    describe 'with an unknown request method' do
+      let(:headers) { { 'REQUEST_METHOD' => 'FOO' } }
+
+      before do
+        exporter.reset
+        get uri, {}, headers
+      end
+
+      it 'records _OTHER and uses HTTP as the span name' do
+        _(rack_span.attributes['http.request.method']).must_equal '_OTHER'
+        _(rack_span.name).must_equal 'HTTP'
+      end
+    end
+
+    describe 'with an invalid UTF-8 request method' do
+      let(:headers) { { 'REQUEST_METHOD' => "G\xFFT".b } }
+
+      before do
+        exporter.reset
+        get uri, {}, headers
+      end
+
+      it 'records _OTHER and produces an encodable span name' do
+        _(rack_span.attributes['http.request.method']).must_equal '_OTHER'
+        _(rack_span.name).must_equal 'HTTP'
+        _(rack_span.name.valid_encoding?).must_equal true
+        _(rack_span.name.encoding).must_equal Encoding::UTF_8
+        _(rack_span.attributes['http.request.method'].valid_encoding?).must_equal true
+      end
+    end
+
     describe 'with a hijacked response' do
       let(:service) do
         lambda do |env|
