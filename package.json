@@ -28,11 +28,11 @@
     "write:source:ruby": "npm run check:source:ruby -- --autocorrect-all"
   },
   "devDependencies": {
-    "@umbrelladocs/linkspector": "0.5.6",
+    "@umbrelladocs/linkspector": "0.5.7",
     "cspell": "10.7.0",
     "@prantlf/jsonlint": "17.0.1",
     "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.1",
+    "prettier": "3.10.3",
     "renovate": "45.30.2"
   }
 }
